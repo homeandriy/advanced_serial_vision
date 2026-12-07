@@ -4,6 +4,78 @@ from serial_vision.warehouse.translations import WAREHOUSE_TEXT
 
 SUPPORTED_LOCALES = ("uk", "en", "pl")
 
+API_GUIDE_TEXT = {
+    "uk": {
+        "appearance_language_hint": "Виберіть мову та збережіть налаштування. Мова інтерфейсу зміниться після перезапуску.",
+        "api_overview": "Підключення",
+        "api_intro": "Підключіть BAS або іншу систему до локального обліку обладнання. Почніть із налаштування сервера, створіть ключ і перевірте перший запит.",
+        "api_connection": "Локальний сервер",
+        "api_base_url": "Базова адреса",
+        "api_configure": "Налаштувати API",
+        "api_running": "Сервер працює",
+        "api_stopped": "Сервер зупинено",
+        "api_quick_start": "Три кроки до інтеграції",
+        "api_step_enable": "1. Увімкніть API в налаштуваннях, виберіть порт і збережіть зміни.",
+        "api_step_key": "2. На вкладці «Ключі API» створіть ключ. Скопіюйте його одразу — повторно показати його неможливо.",
+        "api_step_request": "3. Перевірте стан сервера, потім виконайте запит із Bearer-ключем. Замініть <TOKEN> власним ключем.",
+        "api_access_hint": "Після створення складських облікових записів керувати локальним API може лише адміністратор, який увійшов у розділ «Склади».",
+        "api_shared_hint": "У спільному режимі RDP локальний API обладнання вимкнено. Складський API — окрема служба: адміністратор керує її токенами у розділі «Склади». Наведені нижче приклади стосуються лише локального API обладнання.",
+        "api_examples": "Приклади запитів · локальне обладнання",
+        "api_example_health": "Перевірити стан · без ключа",
+        "api_example_models": "Отримати моделі · Bearer",
+        "api_example_equipment": "Отримати обладнання · Bearer",
+        "api_example_schema": "Схема OpenAPI · без ключа",
+        "api_copy_request": "Копіювати запит",
+        "api_security_hint": "Адреса доступна лише на цьому комп’ютері. Зберігайте ключ у захищеному сховищі інтеграції; за потреби встановіть строк дії та відкличте ключ. Перевищення частоти запитів повертає HTTP 429.",
+    },
+    "en": {
+        "appearance_language_hint": "Choose a language and save settings. The interface language changes after restarting.",
+        "api_overview": "Connection",
+        "api_intro": "Connect BAS or another system to local equipment records. Configure the server, create a key and try your first request.",
+        "api_connection": "Local server",
+        "api_base_url": "Base URL",
+        "api_configure": "Configure API",
+        "api_running": "Server running",
+        "api_stopped": "Server stopped",
+        "api_quick_start": "Three steps to connect",
+        "api_step_enable": "1. Enable API in Settings, choose a port and save your changes.",
+        "api_step_key": "2. Create a key in the API keys tab. Copy it immediately — it cannot be displayed again.",
+        "api_step_request": "3. Check server health, then send a request with a Bearer key. Replace <TOKEN> with your own key.",
+        "api_access_hint": "Once warehouse accounts exist, local API management requires an administrator signed in to Warehouses.",
+        "api_shared_hint": "Shared RDP mode disables the local equipment API. The warehouse API is a separate service; its administrator manages tokens in Warehouses. The examples below apply only to the local equipment API.",
+        "api_examples": "Request examples · local equipment",
+        "api_example_health": "Server health · no key",
+        "api_example_models": "List models · Bearer",
+        "api_example_equipment": "List equipment · Bearer",
+        "api_example_schema": "OpenAPI schema · no key",
+        "api_copy_request": "Copy request",
+        "api_security_hint": "This address is available only on this computer. Keep keys in your integration’s secure storage; set an expiry and revoke keys when needed. Requests exceeding the rate limit return HTTP 429.",
+    },
+    "pl": {
+        "appearance_language_hint": "Wybierz język i zapisz ustawienia. Język interfejsu zmieni się po ponownym uruchomieniu.",
+        "api_overview": "Połączenie",
+        "api_intro": "Połącz BAS lub inny system z lokalną ewidencją sprzętu. Skonfiguruj serwer, utwórz klucz i wykonaj pierwsze żądanie.",
+        "api_connection": "Serwer lokalny",
+        "api_base_url": "Adres bazowy",
+        "api_configure": "Konfiguruj API",
+        "api_running": "Serwer działa",
+        "api_stopped": "Serwer zatrzymany",
+        "api_quick_start": "Trzy kroki do integracji",
+        "api_step_enable": "1. Włącz API w ustawieniach, wybierz port i zapisz zmiany.",
+        "api_step_key": "2. Utwórz klucz na karcie Klucze API. Skopiuj go od razu — nie można go ponownie wyświetlić.",
+        "api_step_request": "3. Sprawdź stan serwera, następnie wyślij żądanie z kluczem Bearer. Zastąp <TOKEN> własnym kluczem.",
+        "api_access_hint": "Po utworzeniu kont magazynowych zarządzanie lokalnym API wymaga administratora zalogowanego w Magazynach.",
+        "api_shared_hint": "Tryb współdzielony RDP wyłącza lokalne API sprzętu. API magazynowe to osobna usługa; administrator zarządza jej tokenami w Magazynach. Poniższe przykłady dotyczą tylko lokalnego API sprzętu.",
+        "api_examples": "Przykłady żądań · lokalny sprzęt",
+        "api_example_health": "Stan serwera · bez klucza",
+        "api_example_models": "Lista modeli · Bearer",
+        "api_example_equipment": "Lista sprzętu · Bearer",
+        "api_example_schema": "Schemat OpenAPI · bez klucza",
+        "api_copy_request": "Kopiuj żądanie",
+        "api_security_hint": "Adres jest dostępny tylko na tym komputerze. Przechowuj klucze w bezpiecznym magazynie integracji; ustaw termin ważności i unieważniaj je w razie potrzeby. Przekroczenie limitu żądań zwraca HTTP 429.",
+    },
+}
+
 
 def system_locale() -> str:
     from PySide6.QtCore import QLocale
@@ -285,6 +357,8 @@ _pl.update(
 )
 
 TEXT = {"uk": _uk, "en": _en, "pl": _pl}
+for _api_locale, _api_catalog in API_GUIDE_TEXT.items():
+    TEXT[_api_locale].update(_api_catalog)
 
 for _warehouse_locale, _warehouse_catalog in WAREHOUSE_TEXT.items():
     TEXT[_warehouse_locale].update(_warehouse_catalog)

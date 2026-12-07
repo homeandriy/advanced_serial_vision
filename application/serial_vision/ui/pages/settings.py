@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import (
+    QSize,
     Qt,
     Signal,
 )
@@ -59,14 +60,10 @@ class SettingsPage(Page):
         layout.addWidget(
             self.help_button("settings", "settings"), alignment=Qt.AlignmentFlag.AlignRight
         )
-        interface = QGroupBox(self.translate("interface_settings"))
-        interface_form = QFormLayout(interface)
         self.language = QComboBox()
         for code, name in (("uk", "Українська"), ("en", "English"), ("pl", "Polski")):
             self.language.addItem(name, code)
         self.language.setCurrentIndex(SUPPORTED_LOCALES.index(self.ui_locale))
-        interface_form.addRow(self.translate("language"), self.language)
-        layout.addWidget(interface)
 
         folder_group = QGroupBox(self.translate("folder_settings"))
         folder_form = QFormLayout(folder_group)
@@ -79,7 +76,12 @@ class SettingsPage(Page):
         layout.addWidget(folder_group)
 
         appearance = QGroupBox(self.translate("appearance_settings"))
+        appearance.setObjectName("appearanceSettings")
         appearance_form = QFormLayout(appearance)
+        appearance_form.addRow(self.translate("language"), self.language)
+        language_hint = QLabel(self.translate("appearance_language_hint"))
+        language_hint.setWordWrap(True)
+        appearance_form.addRow(language_hint)
         self.theme_choice = QComboBox()
         self.theme_choice.addItem(self.translate("theme_system"), "system")
         self.theme_choice.addItem(self.translate("theme_light"), "light")
@@ -94,7 +96,16 @@ class SettingsPage(Page):
         self.icon_style_choice.setCurrentIndex(
             max(0, self.icon_style_choice.findData(self.service.icon_style()))
         )
-        appearance_form.addRow(self.translate("theme"), self.theme_choice)
+        self.theme_switch = button(appearance, "theme_dark", self.translate("theme_dark"))
+        self.theme_switch.setObjectName("themeSwitch")
+        self.theme_switch.setIconSize(QSize(48, 32))
+        self.theme_switch.clicked.connect(self.toggle_theme)
+        self.theme_choice.currentIndexChanged.connect(self.refresh_theme_switch)
+        self.refresh_theme_switch()
+        theme_row = QHBoxLayout()
+        theme_row.addWidget(self.theme_choice, 1)
+        theme_row.addWidget(self.theme_switch)
+        appearance_form.addRow(self.translate("theme"), theme_row)
         appearance_form.addRow(self.translate("icon_style"), self.icon_style_choice)
         layout.addWidget(appearance)
 
@@ -113,6 +124,7 @@ class SettingsPage(Page):
         layout.addWidget(recognition_group)
 
         api = QGroupBox(self.translate("api_integrations"))
+        self.api_group = api
         api_form = QFormLayout(api)
         self.api_enabled = QCheckBox(self.translate("api_enabled"))
         self.api_enabled.setChecked(self.service.api_enabled())
@@ -165,6 +177,22 @@ class SettingsPage(Page):
         for text_control in (self.settings_folder_path, self.api_port):
             text_control.textChanged.connect(self.settings_changed)
         return container
+
+    def toggle_theme(self) -> None:
+        target = "light" if self.theme_choice.currentData() == "dark" else "dark"
+        self.theme_choice.setCurrentIndex(self.theme_choice.findData(target))
+
+    def refresh_theme_switch(self, *_args: object) -> None:
+        from serial_vision.ui.buttons import icon_for
+
+        target = "light" if self.theme_choice.currentData() == "dark" else "dark"
+        key = f"theme_{target}"
+        self.theme_switch.setProperty("button_action", key)
+        self.theme_switch.setIcon(icon_for(self.theme_switch, key))
+        self.theme_switch.setIconSize(QSize(48, 32))
+        self.theme_switch.setText(self.translate(key))
+        self.theme_switch.setToolTip(self.translate(key))
+        self.theme_switch.setAccessibleName(self.translate(key))
 
     def settings_values(self) -> SettingsValues:
         return SettingsValues(

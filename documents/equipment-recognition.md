@@ -183,7 +183,17 @@ The photo catalog is paged at 48 files. Equipment becomes paged at 100 rows only
 A BAS integration running on the same workstation can call the optional REST API at
 `http://127.0.0.1:<port>/api/v1`. It is disabled by default and never binds to a
 network interface. The operator enables it in Settings → API integrations and selects a port (default
-`4556`). The separate API integrations tab is disabled until this setting is on.
+`4556`). The API tab remains available as a connection guide when the server is off.
+The overview shows actual runtime state, loopback URL, setup steps and copyable
+requests containing only a token placeholder. Configure opens the API section in
+Settings; changes still use the existing atomic Save action. Key management and
+audit require an enabled local API and an authorized operator; logout clears these
+tables. Shared RDP mode directs administrators to warehouse token management and
+never enables the classic API. Language selection belongs to Appearance alongside
+theme and icon style; saving applies the language on the next application start.
+A sun-with-clouds / moon-with-stars button toggles the explicit light/dark choice;
+the System option remains in the theme selector. Theme changes use the same Save
+action and apply immediately after a successful save.
 Each issued key receives its own request interval: 200 ms (5/s), 500 ms (default,
 2/s), 1 s, or 2 s. Changing API enablement or port restarts the local server.
 

@@ -28,6 +28,8 @@ BUTTONS: dict[str, QStyle.StandardPixmap] = {
     "models": QStyle.StandardPixmap.SP_FileDialogDetailedView,
     "statistics": QStyle.StandardPixmap.SP_FileDialogInfoView,
     "settings": QStyle.StandardPixmap.SP_FileDialogListView,
+    "theme_light": QStyle.StandardPixmap.SP_DesktopIcon,
+    "theme_dark": QStyle.StandardPixmap.SP_DesktopIcon,
     "api_integrations": QStyle.StandardPixmap.SP_DialogHelpButton,
     "generate_qr": QStyle.StandardPixmap.SP_FileDialogContentsView,
     "generate_barcode": QStyle.StandardPixmap.SP_FileDialogDetailedView,
@@ -102,7 +104,7 @@ def icon_for(parent: QWidget, action: str) -> QIcon:
     asset = icon_root / style / f"{action}.svg"
     if style != "system" and asset.is_file():
         return QIcon(str(asset))
-    if action in {"scan", "camera", "stop"}:
+    if action in {"scan", "camera", "stop", "theme_light", "theme_dark"}:
         return QIcon(str(icon_root / f"{action}.svg"))
     return parent.style().standardIcon(BUTTONS[action])
 

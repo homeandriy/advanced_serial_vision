@@ -3,6 +3,7 @@ from __future__ import annotations
 from PySide6.QtCore import (
     QDateTime,
     Qt,
+    Signal,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -11,10 +12,12 @@ from PySide6.QtWidgets import (
     QDateTimeEdit,
     QDialog,
     QFormLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
+    QScrollArea,
     QTabWidget,
     QTextEdit,
     QVBoxLayout,
@@ -27,18 +30,22 @@ from serial_vision.ui.pages.base import Page
 
 
 class ApiPage(Page):
+    configure_requested = Signal()
+
     def __init__(
         self, service: SerialVisionService, locale: str, parent: QWidget | None = None
     ) -> None:
         super().__init__(service, locale, parent)
         self.install(self.api_integrations())
-        self.refresh_api_integration()
+        self.management_allowed = False
 
     def api_integrations(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        tabs = QTabWidget()
+        self.tabs = QTabWidget()
+        tabs = self.tabs
         layout.addWidget(tabs)
+        tabs.addTab(self.overview(), self.translate("api_overview"))
         keys_page = QWidget()
         keys_layout = QVBoxLayout(keys_page)
         self.api_keys_table = self.table(
@@ -83,8 +90,100 @@ class ApiPage(Page):
         tabs.addTab(audit_page, self.translate("api_audit"))
         return page
 
+    def overview(self) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        content = QWidget()
+        content.setObjectName("apiOverview")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(20)
+        title = QLabel(self.translate("api_integrations"))
+        title.setObjectName("apiTitle")
+        layout.addWidget(title)
+        intro = QLabel(self.translate("api_intro"))
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        connection = QGroupBox(self.translate("api_connection"))
+        form = QFormLayout(connection)
+        self.runtime_status = QLabel()
+        self.runtime_status.setWordWrap(True)
+        form.addRow(self.translate("api_status"), self.runtime_status)
+        self.base_url = QLineEdit()
+        self.base_url.setReadOnly(True)
+        form.addRow(self.translate("api_base_url"), self.base_url)
+        self.configure_button = button(connection, "settings", self.translate("api_configure"))
+        self.configure_button.clicked.connect(self.configure_requested.emit)
+        form.addRow(self.configure_button)
+        layout.addWidget(connection)
+        steps = QGroupBox(self.translate("api_quick_start"))
+        steps_layout = QVBoxLayout(steps)
+        for key in ("api_step_enable", "api_step_key", "api_step_request"):
+            label = QLabel(self.translate(key))
+            label.setWordWrap(True)
+            steps_layout.addWidget(label)
+        self.access_hint = QLabel()
+        self.access_hint.setWordWrap(True)
+        steps_layout.addWidget(self.access_hint)
+        layout.addWidget(steps)
+        examples = QGroupBox(self.translate("api_examples"))
+        example_layout = QVBoxLayout(examples)
+        self.example_choice = QComboBox()
+        for key, path in (
+            ("api_example_health", "health"),
+            ("api_example_models", "models"),
+            ("api_example_equipment", "equipment"),
+            ("api_example_schema", "openapi.json"),
+        ):
+            self.example_choice.addItem(self.translate(key), path)
+        self.example_choice.setAccessibleName(self.translate("api_examples"))
+        example_layout.addWidget(self.example_choice)
+        self.request_example = QTextEdit()
+        self.request_example.setObjectName("apiRequestExample")
+        self.request_example.setReadOnly(True)
+        self.request_example.setAccessibleName(self.translate("api_examples"))
+        example_layout.addWidget(self.request_example)
+        copy = button(examples, "copy", self.translate("api_copy_request"))
+        copy.clicked.connect(
+            lambda: QApplication.clipboard().setText(self.request_example.toPlainText())
+        )
+        example_layout.addWidget(copy, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.example_choice.currentIndexChanged.connect(self.update_example)
+        layout.addWidget(examples)
+        security = QLabel(self.translate("api_security_hint"))
+        security.setWordWrap(True)
+        layout.addWidget(security)
+        layout.addStretch()
+        scroll.setWidget(content)
+        return scroll
+
+    def update_example(self, *_args: object) -> None:
+        path = str(self.example_choice.currentData())
+        authorization = (
+            "" if path in {"health", "openapi.json"} else ' -H "Authorization: Bearer <TOKEN>"'
+        )
+        self.request_example.setPlainText(f'curl "{self.base_url.text()}/{path}"{authorization}')
+
+    def set_access(self, allowed: bool, running: bool, shared: bool = False) -> None:
+        self.management_allowed = allowed and self.service.api_enabled()
+        self.configure_button.setEnabled(allowed)
+        self.base_url.setText(f"http://127.0.0.1:{self.service.api_port()}/api/v1")
+        self.runtime_status.setText(self.translate("api_running" if running else "api_stopped"))
+        self.access_hint.setText(self.translate("api_shared_hint" if shared else "api_access_hint"))
+        for index in (1, 2):
+            self.tabs.setTabEnabled(index, self.management_allowed)
+        if self.management_allowed:
+            self.refresh_api_integration()
+        else:
+            self.tabs.setCurrentIndex(0)
+            self.api_keys_table.setRowCount(0)
+            self.api_audit_table.setRowCount(0)
+            for dialog in self.findChildren(QDialog):
+                dialog.reject()
+        self.update_example()
+
     def refresh_api_integration(self) -> None:
-        if not hasattr(self, "api_keys_table"):
+        if not self.management_allowed:
             return
         keys = self.service.api_keys()
         self.api_keys_table.setRowCount(len(keys))
@@ -129,6 +228,8 @@ class ApiPage(Page):
         }[value]
 
     def issue_api_key(self) -> None:
+        if not self.management_allowed:
+            return
         dialog = QDialog(self)
         dialog.setWindowTitle(self.translate("issue_api_key"))
         form = QFormLayout(dialog)
@@ -157,7 +258,7 @@ class ApiPage(Page):
         create = button(dialog, "save", self.translate("issue_api_key"))
         create.clicked.connect(dialog.accept)
         form.addRow(create)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        if dialog.exec() != QDialog.DialogCode.Accepted or not self.management_allowed:
             return
         try:
             token = self.service.issue_api_key(
@@ -177,12 +278,15 @@ class ApiPage(Page):
         value.setReadOnly(True)
         result_form.addWidget(value)
         copy = button(result, "copy", self.translate("copy"))
-        copy.clicked.connect(lambda: QApplication.clipboard().setText(token))
+        copy.clicked.connect(lambda: QApplication.clipboard().setText(value.toPlainText()))
         result_form.addWidget(copy)
         result.exec()
+        value.clear()
         self.refresh_api_integration()
 
     def revoke_selected_api_key(self) -> None:
+        if not self.management_allowed:
+            return
         item = self.api_keys_table.item(self.api_keys_table.currentRow(), 0)
         if (
             item

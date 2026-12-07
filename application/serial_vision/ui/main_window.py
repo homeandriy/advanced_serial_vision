@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMessageBox,
+    QScrollArea,
     QSystemTrayIcon,
     QTabWidget,
     QTextEdit,
@@ -112,7 +113,7 @@ class MainWindow(QMainWindow):
             page.help_requested.connect(self.show_help)
             page.record_requested.connect(self.equipment_page.open_equipment_dialog)
             page.warehouse_requested.connect(self.open_warehouse_receipt)
-        self.api_page.setEnabled(service.api_enabled())
+        self.api_page.configure_requested.connect(self.open_api_settings)
         self.models_page.changed.connect(self.equipment_page.refresh_model_filter)
         self.models_page.changed.connect(self.equipment_page.refresh_equipment)
         self.models_page.changed.connect(self.statistics_page.refresh_statistics)
@@ -153,6 +154,25 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self.retry_startup_log)
         if service.setup_required():
             self.show_first_run_setup()
+        self.update_api_overview()
+
+    def open_api_settings(self) -> None:
+        self.tabs.setCurrentWidget(self.settings_page)
+        self.settings_page.api_port.setFocus()
+        scroll = self.settings_page.api_group.parentWidget()
+        while scroll is not None and not isinstance(scroll, QScrollArea):
+            scroll = scroll.parentWidget()
+        if isinstance(scroll, QScrollArea):
+            scroll.ensureWidgetVisible(self.settings_page.api_group)
+
+    def update_api_overview(self) -> None:
+        allowed = not self.warehouse_client.server_url and (
+            not self.warehouse_client.requires_account_hint()
+            or self.warehouses_page.user.get("role") == "admin"
+        )
+        self.api_page.set_access(
+            allowed, self.local_api.server is not None, bool(self.warehouse_client.server_url)
+        )
 
     def settings_dirty(self, dirty: bool) -> None:
         index = self.tabs.indexOf(self.settings_page)
@@ -185,6 +205,7 @@ class MainWindow(QMainWindow):
                 ):
                     self.tabs.setTabIcon(index, self.tab_icon(name))
                 apply_theme(app, current.theme)
+                self.settings_page.refresh_theme_switch()
 
     def open_warehouse_receipt(self, serial: str) -> None:
         self.tabs.setCurrentWidget(self.warehouses_page)
@@ -193,7 +214,6 @@ class MainWindow(QMainWindow):
     def warehouse_permissions(self, admin: bool, initialized: bool) -> None:
         initialized = initialized or self.warehouse_client.requires_account_hint()
         allowed = not self.warehouse_client.server_url and (not initialized or admin)
-        self.api_page.setEnabled(allowed and self.service.api_enabled())
         self.settings_page.api_enabled.setEnabled(allowed)
         self.settings_page.api_port.setEnabled(allowed)
         if not allowed:
@@ -203,6 +223,9 @@ class MainWindow(QMainWindow):
                 self.local_api.start()
             except OSError as error:
                 self.statusBar().showMessage(self.translate("api_start_failed", error=str(error)))
+        self.api_page.set_access(
+            allowed, self.local_api.server is not None, bool(self.warehouse_client.server_url)
+        )
 
     def on_tab_changed(self, _index: int) -> None:
         if self.tabs.currentWidget() is self.warehouses_page:

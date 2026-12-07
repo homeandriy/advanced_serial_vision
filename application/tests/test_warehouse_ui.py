@@ -118,7 +118,9 @@ class WarehouseUiTest(unittest.TestCase):
                 self.page.sections.indexOf(self.page.section_widgets["users"])
             )
         )
-        self.assertFalse(self.window.api_page.isEnabled())
+        self.assertTrue(self.window.api_page.isEnabled())
+        self.assertFalse(self.window.api_page.management_allowed)
+        self.assertFalse(self.window.api_page.tabs.isTabEnabled(1))
 
     def test_all_three_locales_can_build_and_open_warehouse_screen(self):
         for locale in ("uk", "en", "pl"):

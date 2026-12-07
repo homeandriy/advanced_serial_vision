@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PIL import Image
 from PySide6.QtCore import QThread, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QGroupBox, QLabel, QPushButton
 from serial_vision.application_service import SerialVisionService
 from serial_vision.database import Database
 from serial_vision.gallery import GalleryPage
@@ -59,6 +59,38 @@ class UiWorkflowTest(unittest.TestCase):
         self.window.deleteLater()
         self.app.processEvents()
         self.directory.cleanup()
+
+    def test_appearance_language_and_theme_switch_save_together(self) -> None:
+        page = self.window.settings_page
+        self.assertEqual("appearanceSettings", page.language.parent().objectName())
+        self.assertIsInstance(page.language.parent(), QGroupBox)
+        page.theme_choice.setCurrentIndex(page.theme_choice.findData("light"))
+        page.theme_switch.click()
+        self.assertEqual("dark", page.theme_choice.currentData())
+        self.assertFalse(page.theme_switch.icon().isNull())
+        page.language.setCurrentIndex(page.language.findData("pl"))
+        page.save_all_settings()
+        self.assertEqual("pl", self.window.service.locale())
+        self.assertEqual("dark", self.window.service.theme())
+        page.theme_switch.click()
+        self.assertEqual("light", page.theme_choice.currentData())
+
+    def test_api_guide_available_offline_and_management_cleared_on_logout(self) -> None:
+        page = self.window.api_page
+        self.assertTrue(page.isEnabled())
+        self.assertFalse(page.tabs.isTabEnabled(1))
+        page.example_choice.setCurrentIndex(1)
+        self.assertIn("Authorization: Bearer <TOKEN>", page.request_example.toPlainText())
+        self.assertIn("/api/v1/models", page.request_example.toPlainText())
+        self.window.service._database.set_setting("api_enabled", "yes")
+        page.set_access(True, False)
+        self.assertTrue(page.tabs.isTabEnabled(1))
+        page.api_keys_table.setRowCount(1)
+        page.set_access(False, False, True)
+        self.assertEqual(0, page.api_keys_table.rowCount())
+        self.assertFalse(page.tabs.isTabEnabled(1))
+        self.assertFalse(page.configure_button.isEnabled())
+        self.assertEqual(0, page.tabs.currentIndex())
 
     def test_preview_recalculates_fit_and_100_percent_zoom(self) -> None:
         path = self.root / "image.png"
@@ -451,7 +483,9 @@ with tempfile.TemporaryDirectory() as folder:
             quit_app.assert_not_called()
             self.assertTrue(self.window._shutdown_timer.isActive())
         with patch.object(QApplication, "quit") as quit_app:
-            QTest.qWait(100)
+            deadline = time.monotonic() + 2
+            while not quit_app.called and time.monotonic() < deadline:
+                QTest.qWait(10)
             quit_app.assert_called_once()
         self.assertFalse(self.window._shutdown_timer.isActive())
 
