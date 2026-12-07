@@ -74,6 +74,10 @@ class UiWorkflowTest(unittest.TestCase):
         self.assertEqual("dark", self.window.service.theme())
         page.theme_switch.click()
         self.assertEqual("light", page.theme_choice.currentData())
+        with patch("serial_vision.ui.pages.settings.resolved_theme", return_value="dark"):
+            page.theme_choice.setCurrentIndex(page.theme_choice.findData("system"))
+            page.theme_switch.click()
+        self.assertEqual("light", page.theme_choice.currentData())
 
     def test_api_guide_available_offline_and_management_cleared_on_logout(self) -> None:
         page = self.window.api_page

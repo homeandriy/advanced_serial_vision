@@ -8,6 +8,7 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -29,6 +30,7 @@ from serial_vision.i18n import SUPPORTED_LOCALES, error_message
 from serial_vision.settings import SettingsSaveError, SettingsValues
 from serial_vision.ui.buttons import button
 from serial_vision.ui.pages.base import Page
+from serial_vision.ui.theme import resolved_theme
 
 
 class SettingsPage(Page):
@@ -179,13 +181,17 @@ class SettingsPage(Page):
         return container
 
     def toggle_theme(self) -> None:
-        target = "light" if self.theme_choice.currentData() == "dark" else "dark"
+        target = "light" if self.theme_switch.property("button_action") == "theme_light" else "dark"
         self.theme_choice.setCurrentIndex(self.theme_choice.findData(target))
 
     def refresh_theme_switch(self, *_args: object) -> None:
         from serial_vision.ui.buttons import icon_for
 
-        target = "light" if self.theme_choice.currentData() == "dark" else "dark"
+        app = QApplication.instance()
+        current = str(self.theme_choice.currentData())
+        if isinstance(app, QApplication):
+            current = resolved_theme(current, app)
+        target = "light" if current == "dark" else "dark"
         key = f"theme_{target}"
         self.theme_switch.setProperty("button_action", key)
         self.theme_switch.setIcon(icon_for(self.theme_switch, key))
