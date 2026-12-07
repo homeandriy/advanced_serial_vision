@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## v0.9.0 - 2026-12-07
+
+### Added
+
+- A three-language API connection guide with actual server status, a loopback URL, setup steps and copyable request examples containing token placeholders.
+- A sun-with-clouds / moon-with-stars theme switch alongside the system, light and dark theme selector.
+
+### Changed
+
+- Group interface language selection under Appearance with theme and icon style.
+- Keep API documentation available while the server is disabled; restrict key management and audit to authorized operators and clear sensitive views on logout.
+
+### Fixed
+
+- Wait for the shutdown event in the UI test instead of assuming a timer always completes within 100 milliseconds.
+
 ## v0.8.0 - 2026-10-26
 
 ### Added
